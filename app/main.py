@@ -1,0 +1,70 @@
+from contextlib import asynccontextmanager
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.database.mongodb import (
+    connect_to_mongodb,
+    close_mongodb_connection
+)
+from app.models.otp_verification import create_otp_indexes
+
+from app.routes.conversation import router as conversation_router
+# from app.routes.message import router as message_router
+from app.routes.auth_controller import router as auth_controller
+from app.routes.image_generate_controller import router as image_generated_controller
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+
+    client = await connect_to_mongodb()
+
+    app.state.mongodb_client = client
+    app.state.db = client["chatbot"]
+
+    await create_otp_indexes(app.state.db)
+
+    yield
+
+    await close_mongodb_connection(client)
+
+
+
+
+app = FastAPI(
+    title="AI Chatbot API",
+    description="Chatbot API using FastAPI and MongoDB",
+    version="1.0.0",
+    lifespan=lifespan
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(conversation_router)
+# app.include_router(message_router)
+app.include_router(auth_controller)
+app.include_router(image_generated_controller)
+
+@app.get("/")
+async def home():
+
+    return {
+        "message": "AI Chatbot API is running!"
+    }
+
+
+@app.get("/health")
+async def health():
+
+    return {
+        "status": "healthy",
+        "database": "connected"
+    }
