@@ -22,3 +22,15 @@ export interface AuthUser {
   email: string
   id?: string
 }
+
+export interface loginInput{
+  email: string
+  password: string
+}
+
+export interface loginUser{
+  message: string
+  access_token: string
+  token_type: string
+  expires_in: number
+}

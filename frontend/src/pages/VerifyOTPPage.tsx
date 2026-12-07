@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { AuthLayout } from '../components/auth/AuthLayout'
+import { ArrowRight, CheckCircle2, MailCheck, RotateCw } from 'lucide-react'
+import { AuthError, AuthLayout } from '../components/auth/AuthLayout'
 import { LoadingSpinner } from '../components/common/LoadingSpinner'
 import { useAuth } from '../context/AuthContext'
 import { getApiErrorMessage } from '../lib/api'
@@ -74,33 +75,42 @@ export function VerifyOTPPage() {
   return (
     <AuthLayout eyebrow="Verify your email" title="One last small step." description={email ? `Enter the six-digit code we sent to ${email}.` : 'Enter the six-digit code from your verification email.'}>
       <form onSubmit={submit} className="space-y-6">
-        <div className="flex gap-2 sm:gap-3">
-          {digits.map((digit, index) => (
-            <input
-              key={index}
-              ref={(element) => { inputRefs.current[index] = element }}
-              value={digit}
-              onChange={(event) => setOtpValue(event.target.value, index)}
-              onPaste={handlePaste}
-              onKeyDown={(event) => {
-                if (event.key === 'Backspace' && !digit && index > 0) inputRefs.current[index - 1]?.focus()
-              }}
-              inputMode="numeric"
-              maxLength={1}
-              aria-label={`OTP digit ${index + 1}`}
-              className="h-14 min-w-0 flex-1 rounded-xl border border-ink/10 bg-paper/70 text-center text-xl font-semibold text-ink outline-none transition focus:border-coral/45 focus:ring-4 focus:ring-coral/10 dark:border-paper/10 dark:bg-night-panel/70 dark:text-paper"
-            />
-          ))}
+        <div className="flex items-center gap-3 rounded-xl border border-ink/8 bg-card px-3.5 py-3 shadow-soft dark:border-paper/10 dark:bg-night-panel">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-mint/30 text-mint-dark dark:bg-mint/12 dark:text-mint"><MailCheck className="h-[18px] w-[18px]" /></span>
+          <p className="text-[13px] leading-5 text-ink/65 dark:text-paper/60">Check your inbox and spam folder. You can paste the full code into the first box.</p>
         </div>
-        {error && <p role="alert" className="rounded-xl bg-coral/10 px-3.5 py-3 text-xs leading-5 text-coral">{error}</p>}
-        {message && <p className="rounded-xl bg-mint/20 px-3.5 py-3 text-xs leading-5 text-ink/70 dark:text-paper/70">{message}</p>}
-        <button type="submit" disabled={isVerifying} className="flex h-12 w-full items-center justify-center rounded-xl bg-ink text-sm font-semibold text-paper transition hover:bg-ink/90 disabled:cursor-wait disabled:opacity-60 dark:bg-mint dark:text-ink dark:hover:bg-mint/90">
-          {isVerifying ? <LoadingSpinner label="Verifying email" /> : 'Verify email'}
+        <fieldset>
+          <legend className="field-label">Verification code</legend>
+          <div className="flex gap-2 sm:gap-3">
+            {digits.map((digit, index) => (
+              <input
+                key={index}
+                ref={(element) => { inputRefs.current[index] = element }}
+                value={digit}
+                onChange={(event) => setOtpValue(event.target.value, index)}
+                onPaste={handlePaste}
+                onFocus={(event) => event.currentTarget.select()}
+                onKeyDown={(event) => {
+                  if (event.key === 'Backspace' && !digit && index > 0) inputRefs.current[index - 1]?.focus()
+                }}
+                inputMode="numeric"
+                maxLength={1}
+                aria-label={`OTP digit ${index + 1}`}
+                className={`otp-field h-14 min-w-0 flex-1 rounded-xl border bg-card text-center text-xl font-semibold text-ink outline-none transition duration-200 focus:-translate-y-px focus:border-coral/60 focus:ring-4 focus:ring-coral/12 dark:bg-night-panel dark:text-paper sm:h-16 sm:text-2xl ${digit ? 'border-ink/25 dark:border-paper/25' : 'border-ink/12 dark:border-paper/12'}`}
+              />
+            ))}
+          </div>
+        </fieldset>
+        {error && <AuthError message={error} />}
+        {message && <div role="status" className="alert alert-success"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-mint-dark dark:text-mint" /><p>{message}</p></div>}
+        <button type="submit" disabled={isVerifying} className="btn btn-primary btn-lg w-full">
+          {isVerifying ? <LoadingSpinner label="Verifying email" /> : <>Verify email <ArrowRight className="h-4 w-4" /></>}
         </button>
-        <div className="flex items-center justify-between text-xs">
-          <Link to="/register" className="font-semibold text-ink/45 hover:text-ink dark:text-paper/45 dark:hover:text-paper">Use a different email</Link>
-          <button type="button" onClick={() => void resend()} disabled={isResending || secondsLeft > 0} className="font-semibold text-coral disabled:cursor-not-allowed disabled:opacity-45">
-            {isResending ? 'Sending...' : secondsLeft > 0 ? `Resend in ${secondsLeft}s` : 'Resend code'}
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
+          <Link to="/register" className="font-semibold text-ink/55 transition hover:text-ink dark:text-paper/55 dark:hover:text-paper">Use a different email</Link>
+          <button type="button" onClick={() => void resend()} disabled={isResending || secondsLeft > 0} className="inline-flex items-center gap-1.5 font-semibold text-coral-dark transition hover:underline disabled:cursor-not-allowed disabled:no-underline disabled:opacity-50 dark:text-coral">
+            <RotateCw className={`h-3.5 w-3.5 ${isResending ? 'animate-spin' : ''}`} />
+            {isResending ? 'Sending…' : secondsLeft > 0 ? `Resend in ${secondsLeft}s` : 'Resend code'}
           </button>
         </div>
       </form>

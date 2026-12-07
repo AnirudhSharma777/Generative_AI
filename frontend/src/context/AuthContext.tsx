@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { authApi, clearAccessToken, getAccessToken, setAccessToken } from '../lib/api'
-import type { AuthUser, RegisterInput, VerifyOtpResponse } from '../types/auth'
+import type { AuthUser, loginInput, loginUser as LoginResponse, RegisterInput, VerifyOtpResponse } from '../types/auth'
 
 const USER_STORAGE_KEY = 'orbit_user'
 const TOKEN_EXPIRY_KEY = 'orbit_token_expires_at'
@@ -14,6 +14,7 @@ interface AuthContextValue {
   register: (input: RegisterInput) => Promise<void>
   verifyOtp: (email: string, otp: string) => Promise<VerifyOtpResponse>
   resendOtp: (email: string) => Promise<string>
+  loginUser: (input: loginInput) => Promise<LoginResponse>
   logout: () => void
 }
 
@@ -96,6 +97,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return response.message
   }, [])
 
+  const loginUser = useCallback(async (input: loginInput) => {
+    const email = input.email.toLowerCase().trim()
+    const response = await authApi.login({ ...input, email })
+    setAccessToken(response.access_token)
+    localStorage.setItem(TOKEN_EXPIRY_KEY, String(Date.now() + response.expires_in * 1000))
+    localStorage.removeItem(PENDING_EMAIL_KEY)
+    setPendingEmail(null)
+    setToken(response.access_token)
+    setUser((current) => {
+      // Keep the stored name only if it belongs to the same account.
+      const nextUser: AuthUser = current?.email === email ? { ...current, email } : { email }
+      localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(nextUser))
+      return nextUser
+    })
+    return response
+  }, [])
+
   const value = useMemo<AuthContextValue>(() => ({
     token,
     user,
@@ -105,7 +123,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     verifyOtp,
     resendOtp,
     logout,
-  }), [logout, pendingEmail, register, resendOtp, token, user, verifyOtp])
+    loginUser
+  }), [logout, pendingEmail, register, resendOtp, token, user, verifyOtp, loginUser])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

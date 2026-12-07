@@ -1,4 +1,4 @@
-import { Eraser, ImagePlus, WandSparkles } from 'lucide-react'
+import { Eraser, Lightbulb, WandSparkles } from 'lucide-react'
 import { useState } from 'react'
 import { LoadingSpinner } from '../common/LoadingSpinner'
 
@@ -7,6 +7,8 @@ const suggestions = [
   'A quiet mountain landscape in morning mist',
   'A cinematic portrait of a friendly robot',
 ]
+
+const MAX_LENGTH = 1000
 
 interface ImagePromptFormProps {
   isGenerating: boolean
@@ -17,6 +19,7 @@ interface ImagePromptFormProps {
 export function ImagePromptForm({ isGenerating, remaining, onGenerate }: ImagePromptFormProps) {
   const [prompt, setPrompt] = useState('')
   const canGenerate = prompt.trim().length >= 3 && !isGenerating && remaining !== null && remaining > 0
+  const isTooShort = prompt.length > 0 && prompt.trim().length < 3
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -26,20 +29,48 @@ export function ImagePromptForm({ isGenerating, remaining, onGenerate }: ImagePr
   }
 
   return (
-    <form onSubmit={submit} className="rounded-[24px] border border-ink/8 bg-paper/70 p-4 shadow-sm dark:border-paper/10 dark:bg-night-panel/70 sm:p-5">
-      <div className="flex items-center gap-2 text-xs font-semibold text-ink dark:text-paper"><ImagePlus className="h-4 w-4 text-coral" /> Describe your image</div>
-      <textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder="Describe the image you want to create..." rows={5} maxLength={1000} className="mt-4 min-h-[140px] w-full resize-none rounded-2xl border border-ink/8 bg-paper/70 p-4 text-sm leading-6 text-ink outline-none transition placeholder:text-ink/30 focus:border-coral/35 focus:ring-4 focus:ring-coral/10 dark:border-paper/10 dark:bg-night/50 dark:text-paper dark:placeholder:text-paper/30" />
-      <div className="mt-3 flex flex-wrap gap-2">
-        {suggestions.map((suggestion) => <button key={suggestion} type="button" onClick={() => setPrompt(suggestion)} className="rounded-full border border-ink/8 px-2.5 py-1.5 text-[10px] font-medium text-ink/55 transition hover:border-coral/35 hover:text-ink dark:border-paper/10 dark:text-paper/55 dark:hover:text-paper">{suggestion}</button>)}
+    <form onSubmit={submit} className="card p-4 sm:p-5">
+      <label htmlFor="image-prompt" className="text-[13px] font-semibold text-ink dark:text-paper">Describe your image</label>
+      <p className="mt-0.5 text-xs text-ink/55 dark:text-paper/50">Mention the subject, setting, mood and style for the best results.</p>
+      <div className="relative mt-3">
+        <textarea
+          id="image-prompt"
+          value={prompt}
+          onChange={(event) => setPrompt(event.target.value)}
+          placeholder="e.g. A cozy reading nook by a rainy window, warm lamp light, watercolor style"
+          rows={5}
+          maxLength={MAX_LENGTH}
+          disabled={isGenerating}
+          aria-describedby="image-prompt-meta"
+          className={`field min-h-[148px] resize-none py-3 pb-8 leading-6 ${isTooShort ? 'field-invalid' : ''}`}
+        />
+        <span className={`pointer-events-none absolute bottom-2.5 right-3 text-[11px] tabular-nums ${prompt.length > MAX_LENGTH * 0.9 ? 'text-coral-dark dark:text-coral' : 'text-ink/40 dark:text-paper/35'}`}>
+          {prompt.length}/{MAX_LENGTH}
+        </span>
       </div>
-      <div className="mt-5 flex items-center justify-between gap-3">
-        <button type="button" onClick={() => setPrompt('')} disabled={!prompt || isGenerating} className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink/40 transition hover:text-ink disabled:opacity-30 dark:text-paper/40 dark:hover:text-paper"><Eraser className="h-3.5 w-3.5" /> Clear</button>
-        <button type="submit" disabled={!canGenerate} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-ink px-4 text-xs font-semibold text-paper transition hover:bg-ink/90 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-mint dark:text-ink dark:hover:bg-mint/90">
-          {isGenerating ? <LoadingSpinner label="Creating" /> : <><WandSparkles className="h-3.5 w-3.5" /> Generate image</>}
+      <p id="image-prompt-meta" className={`mt-1.5 min-h-[18px] text-xs ${isTooShort ? 'text-coral-dark dark:text-coral' : 'text-transparent'}`} aria-live="polite">
+        {isTooShort ? 'Add a few more characters to describe your image.' : ''}
+      </p>
+
+      <div className="mt-2">
+        <p className="flex items-center gap-1.5 text-xs font-medium text-ink/55 dark:text-paper/50"><Lightbulb className="h-3.5 w-3.5" /> Try one of these</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {suggestions.map((suggestion) => (
+            <button key={suggestion} type="button" onClick={() => setPrompt(suggestion)} disabled={isGenerating} className={`chip disabled:opacity-50 ${prompt === suggestion ? 'border-coral/50 bg-coral/8 text-ink dark:text-paper' : ''}`}>
+              {suggestion}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-5 flex items-center justify-between gap-3 border-t border-ink/8 pt-4 dark:border-paper/10">
+        <button type="button" onClick={() => setPrompt('')} disabled={!prompt || isGenerating} className="btn btn-ghost btn-sm"><Eraser className="h-3.5 w-3.5" /> Clear</button>
+        <button type="submit" disabled={!canGenerate} className="btn btn-primary btn-md">
+          {isGenerating ? <LoadingSpinner label="Creating" /> : <><WandSparkles className="h-4 w-4" /> Generate image</>}
         </button>
       </div>
-      {remaining === 0 && <p className="mt-3 text-right text-[10px] font-medium text-coral">Daily limit reached. Your credits reset at midnight UTC.</p>}
-      {remaining === null && <p className="mt-3 text-right text-[10px] text-ink/35 dark:text-paper/35">Usage is still loading...</p>}
+      {remaining === 0 && <p className="mt-3 text-right text-xs font-medium text-coral-dark dark:text-coral">Daily limit reached. Your credits reset at midnight UTC.</p>}
+      {remaining === null && <p className="mt-3 text-right text-xs text-ink/50 dark:text-paper/45">Usage is still loading…</p>}
     </form>
   )
 }

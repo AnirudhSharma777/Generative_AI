@@ -42,6 +42,15 @@ class ResendOTPRequest(BaseModel):
 class OTPResponse(BaseModel):
     message: str
 
+class loginRequest(BaseModel):
+    email: EmailStr
+    password: str
+
+class loginResponse(BaseModel):
+    message: str
+    access_token: str
+    token_type: str = "bearer"
+    expires_in: int
 
 router = APIRouter(
     prefix="/api/v1/auth",
@@ -267,4 +276,52 @@ async def resend_user_otp(
 
     return OTPResponse(
         message="If the account requires verification, a new OTP will be sent."
+    )
+
+
+
+@router.post("/login")
+async def loginUser(login_data:loginRequest, request:Request) -> loginResponse:
+
+    db = request.app.state.db
+
+    email = login_data.email.lower().strip()
+    user = await db.user.find_one({
+        "email":email
+    })
+
+    if not user:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid email or password"
+        )
+
+    if not user.get("is_active",False):
+        raise HTTPException(
+            status_code=403,
+            detail="Your account is inactive"
+        )
+
+    if not user.get("is_email_verified",False):
+        raise HTTPException(
+            status_code=403,
+            detail="Please verify your email first"
+        )
+
+    password = verify_password(login_data.password,user.get("password_hash"))
+
+
+    if not password:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid email and password"
+        )
+
+    access_token = create_access_token(user["_id"])
+    
+    return loginResponse(
+        message="login successfully",
+        access_token=access_token,
+        token_type="bearer",
+        expires_in=86400
     )

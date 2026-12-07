@@ -8,6 +8,8 @@ import type {
   RegisterInput,
   RegisterResponse,
   VerifyOtpResponse,
+  loginInput,
+  loginUser
 } from '../types/auth'
 import type {
   GeneratedImageResponse,
@@ -44,12 +46,13 @@ interface RequestOptions extends RequestInit {
   body?: BodyInit | null
 }
 
-async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const token = getAccessToken()
+  const isMultipart = typeof FormData !== 'undefined' && options.body instanceof FormData
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
     headers: {
-      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(options.body && !isMultipart ? { 'Content-Type': 'application/json' } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...options.headers,
     },
@@ -133,6 +136,12 @@ export const authApi = {
     request<{ message: string }>('/api/v1/auth/resend-otp', {
       method: 'POST',
       body: JSON.stringify({ email }),
+    }),
+
+  login: (input:loginInput) => 
+    request<loginUser>('/api/v1/auth/login',{
+      method: 'POST',
+      body: JSON.stringify(input)
     }),
 }
 

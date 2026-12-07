@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { AuthInput, AuthLayout } from '../components/auth/AuthLayout'
+import { ArrowRight } from 'lucide-react'
+import { AuthError, AuthInput, AuthLayout } from '../components/auth/AuthLayout'
 import { LoadingSpinner } from '../components/common/LoadingSpinner'
 import { useAuth } from '../context/AuthContext'
 import { getApiErrorMessage } from '../lib/api'
@@ -36,18 +37,18 @@ export function RegisterPage() {
 
   return (
     <AuthLayout eyebrow="Create your workspace" title="Start with a clean slate." description="Create your account and verify your email to unlock your private image studio.">
-      <form onSubmit={submit} className="space-y-4">
+      <form onSubmit={submit} className="space-y-5">
         <AuthInput label="Full name" value={name} onChange={setName} placeholder="Your name" autoComplete="name" />
-        <AuthInput label="Email address" type="email" value={email} onChange={setEmail} placeholder="you@example.com" autoComplete="email" />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <AuthInput label="Password" type="password" value={password} onChange={setPassword} placeholder="8+ characters" autoComplete="new-password" />
+        <AuthInput label="Email address" type="email" value={email} onChange={setEmail} placeholder="you@example.com" autoComplete="email" hint="We'll send a six-digit code to verify it." />
+        <div className="grid gap-5 sm:grid-cols-2">
+          <AuthInput label="Password" type="password" value={password} onChange={setPassword} placeholder="8+ characters" autoComplete="new-password" hint="At least 8 characters." />
           <AuthInput label="Confirm password" type="password" value={confirmPassword} onChange={setConfirmPassword} placeholder="Repeat password" autoComplete="new-password" />
         </div>
-        {error && <p role="alert" className="rounded-xl bg-coral/10 px-3.5 py-3 text-xs leading-5 text-coral">{error}</p>}
-        <button type="submit" disabled={isSubmitting} className="flex h-12 w-full items-center justify-center rounded-xl bg-ink text-sm font-semibold text-paper transition hover:bg-ink/90 disabled:cursor-wait disabled:opacity-60 dark:bg-mint dark:text-ink dark:hover:bg-mint/90">
-          {isSubmitting ? <LoadingSpinner label="Creating account" /> : 'Create account'}
+        {error && <AuthError message={error} />}
+        <button type="submit" disabled={isSubmitting} className="btn btn-primary btn-lg w-full">
+          {isSubmitting ? <LoadingSpinner label="Creating account" /> : <>Create account <ArrowRight className="h-4 w-4" /></>}
         </button>
-        <p className="pt-2 text-center text-xs text-ink/45 dark:text-paper/45">Already have an account? <Link to="/login" className="font-semibold text-coral hover:underline">Open login</Link></p>
+        <p className="pt-1 text-center text-[13px] text-ink/60 dark:text-paper/55">Already have an account? <Link to="/login" className="font-semibold text-coral-dark underline-offset-4 hover:underline dark:text-coral">Log in</Link></p>
       </form>
     </AuthLayout>
   )

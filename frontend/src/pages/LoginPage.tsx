@@ -1,20 +1,58 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { AuthInput, AuthLayout } from '../components/auth/AuthLayout'
+import { useCallback, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { ArrowRight } from 'lucide-react'
+import { AuthError, AuthInput, AuthLayout } from '../components/auth/AuthLayout'
+import { LoadingSpinner } from '../components/common/LoadingSpinner'
+import { Toast } from '../components/common/Toast'
+import { useAuth } from '../context/AuthContext'
+import { ApiError, getApiErrorMessage } from '../lib/api'
 
 export function LoginPage() {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const { loginUser } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [notice, setNotice] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  // A page that redirected here can pass a notice (e.g. "To create images you need to log in.").
+  const [notice, setNotice] = useState<string | null>(() => (location.state as { notice?: string } | null)?.notice ?? null)
+  const closeNotice = useCallback(() => setNotice(null), [])
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault()
+    setError(null)
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setError('Please enter a valid email address.')
+    if (!password) return setError('Please enter your password.')
+
+    setIsSubmitting(true)
+    try {
+      await loginUser({ email: email.trim(), password })
+      const from = (location.state as { from?: string } | null)?.from
+      navigate(from ?? '/', { replace: true })
+    } catch (requestError) {
+      // Unverified accounts are sent to OTP verification, where a new code can be requested.
+      if (requestError instanceof ApiError && requestError.status === 403 && /verify/i.test(requestError.message)) {
+        navigate(`/verify-otp?email=${encodeURIComponent(email.trim())}`)
+        return
+      }
+      setError(getApiErrorMessage(requestError))
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
 
   return (
-    <AuthLayout eyebrow="Welcome back" title="Pick up where you left off." description="The login screen is ready for the backend login contract. Registration and OTP verification are fully connected today.">
-      <form onSubmit={(event) => { event.preventDefault(); setNotice(true) }} className="space-y-4">
+    <AuthLayout eyebrow="Welcome back" title="Pick up where you left off." description="Log in to continue your conversations and open your private image studio.">
+      {notice && <Toast message={notice} onClose={closeNotice} />}
+      <form onSubmit={submit} className="space-y-5">
         <AuthInput label="Email address" type="email" value={email} onChange={setEmail} placeholder="you@example.com" autoComplete="email" />
         <AuthInput label="Password" type="password" value={password} onChange={setPassword} placeholder="Your password" autoComplete="current-password" />
-        {notice && <p role="alert" className="rounded-xl bg-coral/10 px-3.5 py-3 text-xs leading-5 text-coral">Login cannot be submitted yet because the FastAPI backend does not expose a login endpoint.</p>}
-        <button type="submit" className="h-12 w-full rounded-xl bg-ink text-sm font-semibold text-paper transition hover:bg-ink/90 dark:bg-mint dark:text-ink dark:hover:bg-mint/90">Login</button>
-        <p className="pt-2 text-center text-xs text-ink/45 dark:text-paper/45">Need an account? <Link to="/register" className="font-semibold text-coral hover:underline">Create one</Link></p>
+        {error && <AuthError message={error} />}
+        <button type="submit" disabled={isSubmitting} className="btn btn-primary btn-lg w-full">
+          {isSubmitting ? <LoadingSpinner label="Logging in" /> : <>Log in <ArrowRight className="h-4 w-4" /></>}
+        </button>
+        <p className="pt-1 text-center text-[13px] text-ink/60 dark:text-paper/55">Need an account? <Link to="/register" className="font-semibold text-coral-dark underline-offset-4 hover:underline dark:text-coral">Create one</Link></p>
       </form>
     </AuthLayout>
   )
