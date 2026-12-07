@@ -49,7 +49,7 @@ export function WorkspaceLayout() {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-paper text-ink dark:bg-night dark:text-paper">
+    <div className="app-shell flex overflow-hidden bg-paper text-ink dark:bg-night dark:text-paper">
       <Sidebar
         conversations={chat.conversations}
         activeConversationId={chat.activeConversation?._id}
@@ -70,8 +70,8 @@ export function WorkspaceLayout() {
         onLogout={() => { logout(); navigate('/register') }}
         onCloseMobile={() => setSidebarOpen(false)}
       />
-      {sidebarOpen && <button type="button" aria-label="Close sidebar overlay" onClick={() => setSidebarOpen(false)} className="fixed inset-0 z-30 bg-ink/35 backdrop-blur-[2px] lg:hidden" />}
-      <main className="flex min-w-0 flex-1">
+      {sidebarOpen && <button type="button" aria-label="Close sidebar overlay" onClick={() => setSidebarOpen(false)} className="fixed inset-0 z-30 animate-fade-in bg-ink/40 backdrop-blur-[2px] lg:hidden" />}
+      <main className="flex min-h-0 min-w-0 flex-1">
         <Outlet context={{
           activeConversation: chat.activeConversation,
           messages: chat.messages,

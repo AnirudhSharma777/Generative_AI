@@ -68,31 +68,35 @@ export function ConversationList({
 
   if (isLoading) {
     return (
-      <div className="space-y-2 px-1 pt-3" aria-label="Loading conversations">
-        {[1, 2, 3, 4].map((item) => <div key={item} className="h-9 animate-pulse rounded-xl bg-ink/5 dark:bg-paper/5" />)}
+      <div className="space-y-1.5 px-1 pt-2" aria-label="Loading conversations" aria-busy="true">
+        {[88, 72, 80, 64, 76].map((width, index) => (
+          <div key={index} className="flex h-9 items-center px-2">
+            <div className="skeleton h-3" style={{ width: `${width}%` }} />
+          </div>
+        ))}
       </div>
     )
   }
 
   if (groupedConversations.length === 0) {
     return (
-      <div className="flex flex-col items-center px-4 pt-16 text-center">
-        <div className="grid h-10 w-10 place-items-center rounded-2xl bg-ink/5 text-ink/35 dark:bg-paper/6 dark:text-paper/35">
-          {search ? <Clock3 className="h-4 w-4" /> : <MessageSquareText className="h-4 w-4" />}
+      <div className="flex animate-fade-in flex-col items-center px-4 pt-10 text-center">
+        <div className="grid h-11 w-11 place-items-center rounded-2xl border border-ink/8 bg-card text-ink/40 shadow-soft dark:border-paper/10 dark:bg-night-card dark:text-paper/40">
+          {search ? <Clock3 className="h-[18px] w-[18px]" /> : <MessageSquareText className="h-[18px] w-[18px]" />}
         </div>
-        <p className="mt-3 text-xs font-medium text-ink/55 dark:text-paper/55">{search ? 'No matches found' : 'No conversations yet'}</p>
-        <p className="mt-1 max-w-[180px] text-[11px] leading-5 text-ink/35 dark:text-paper/35">
-          {search ? 'Try a different search term.' : 'Start a new chat and it will appear here.'}
+        <p className="mt-3 text-[13px] font-semibold text-ink/70 dark:text-paper/70">{search ? 'No matches found' : 'No conversations yet'}</p>
+        <p className="mt-1 max-w-[200px] text-xs leading-5 text-ink/50 dark:text-paper/45">
+          {search ? `Nothing matches “${search.trim()}”. Try another word.` : 'Start a new chat and it will appear here.'}
         </p>
       </div>
     )
   }
 
   return (
-    <div className="space-y-5 overflow-y-auto px-1 pb-3 pt-3">
+    <div className="h-full space-y-4 overflow-y-auto overscroll-contain px-0.5 pb-3 pt-1">
       {groupedConversations.map(([label, items]) => (
-        <section key={label}>
-          <p className="mb-1.5 px-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-ink/35 dark:text-paper/35">{label}</p>
+        <section key={label} aria-label={label}>
+          <p className="mb-1 px-3 pt-1 text-[11px] font-medium text-ink/45 dark:text-paper/40">{label}</p>
           <div className="space-y-0.5">
             {items.map((conversation) => {
               const isActive = conversation._id === activeConversationId
@@ -102,10 +106,10 @@ export function ConversationList({
               return (
                 <div
                   key={conversation._id}
-                  className={`group relative flex min-h-10 items-center gap-1 rounded-xl px-1.5 transition ${isActive ? 'bg-ink/8 dark:bg-paper/10' : 'hover:bg-ink/5 dark:hover:bg-paper/6'}`}
+                  className={`group relative flex min-h-9 items-center gap-1 rounded-lg pl-1 pr-1 transition duration-150 ${isActive ? 'bg-ink/7 dark:bg-paper/10' : 'hover:bg-ink/4 dark:hover:bg-paper/5'}`}
                 >
                   {isEditing ? (
-                    <div className="w-full px-1.5 py-1">
+                    <div className="w-full px-1 py-1">
                       <RenameField
                         value={draftTitle}
                         onChange={setDraftTitle}
@@ -118,14 +122,15 @@ export function ConversationList({
                       <button
                         type="button"
                         onClick={() => onSelect(conversation._id)}
-                        className="min-w-0 flex-1 px-1.5 py-2 text-left"
+                        className="min-w-0 flex-1 rounded-md px-2 py-2 text-left"
                         title={conversation.title}
+                        aria-current={isActive ? 'page' : undefined}
                       >
-                        <span className={`block truncate text-[13px] ${isActive ? 'font-semibold text-ink dark:text-paper' : 'font-medium text-ink/65 dark:text-paper/65'}`}>
+                        <span className={`block truncate text-[13px] ${isActive ? 'font-semibold text-ink dark:text-paper' : 'font-medium text-ink/70 dark:text-paper/65'}`}>
                           {conversation.title}
                         </span>
                       </button>
-                      <div className="opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
+                      <div className={`transition duration-150 focus-within:opacity-100 lg:opacity-0 lg:group-hover:opacity-100 ${isActive ? 'lg:opacity-100' : ''}`}>
                         <ConversationMenu
                           onRename={() => startRename(conversation)}
                           onDelete={() => void onDelete(conversation._id)}

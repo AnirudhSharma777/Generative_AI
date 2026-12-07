@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { chatApi, getAccessToken, getApiErrorMessage, imageApi } from '../lib/api'
+import { savePendingPrompt } from '../lib/pendingPrompt'
 import type { ChatMessage, Conversation } from '../types/chat'
 
 function makeLocalMessage(conversationId: string, role: ChatMessage['role'], content: string): ChatMessage {
@@ -21,6 +23,8 @@ function makeGeneratedImageMessage(imageUrl: string, prompt: string) {
 }
 
 export function useChat() {
+  const navigate = useNavigate()
+  const location = useLocation()
   const [conversations, setConversations] = useState<Conversation[]>([])
   const [activeConversation, setActiveConversation] = useState<Conversation | null>(null)
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -125,6 +129,15 @@ export function useChat() {
       const content = value.trim()
       if (!content || isSending) return
 
+      // Check before creating a conversation or showing the message, so nothing is left half-sent.
+      if (isImagePrompt(content) && !getAccessToken()) {
+        savePendingPrompt(content)
+        navigate('/login', {
+          state: { from: location.pathname, notice: 'To create images you need to log in.' },
+        })
+        return
+      }
+
       setError(null)
       setIsSending(true)
 
@@ -139,10 +152,6 @@ export function useChat() {
 
         let assistantContent: string
         if (isImagePrompt(content)) {
-          if (!getAccessToken()) {
-            throw new Error('Verify your email before generating images from chat.')
-          }
-
           const generatedImage = await imageApi.generate(content)
           assistantContent = makeGeneratedImageMessage(generatedImage.image_url, generatedImage.prompt)
           await chatApi.addMessage(conversation._id, 'user', content)
@@ -161,7 +170,7 @@ export function useChat() {
         setIsSending(false)
       }
     },
-    [activeConversation, createConversation, isSending, refreshConversations],
+    [activeConversation, createConversation, isSending, location.pathname, navigate, refreshConversations],
   )
 
   return {

@@ -6,12 +6,14 @@ from app.database.mongodb import (
     connect_to_mongodb,
     close_mongodb_connection
 )
+from app.database.postgres import initialize_database
 from app.models.otp_verification import create_otp_indexes
 
 from app.routes.conversation import router as conversation_router
 # from app.routes.message import router as message_router
 from app.routes.auth_controller import router as auth_controller
 from app.routes.image_generate_controller import router as image_generated_controller
+from app.routes.rag_controller import router as rag_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -23,12 +25,13 @@ async def lifespan(app: FastAPI):
 
     await create_otp_indexes(app.state.db)
 
+    await initialize_database()
+
+    print("All Database connections established and initialized successfully.")
+
     yield
 
     await close_mongodb_connection(client)
-
-
-
 
 app = FastAPI(
     title="AI Chatbot API",
@@ -52,6 +55,7 @@ app.include_router(conversation_router)
 # app.include_router(message_router)
 app.include_router(auth_controller)
 app.include_router(image_generated_controller)
+app.include_router(rag_router)
 
 @app.get("/")
 async def home():

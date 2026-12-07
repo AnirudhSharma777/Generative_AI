@@ -4,6 +4,7 @@ import ReactMarkdown from 'react-markdown'
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter'
 import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism'
 import remarkGfm from 'remark-gfm'
+import { AssistantAvatar } from './ChatWindow'
 import type { ChatMessage } from '../types/chat'
 
 interface MessageBubbleProps {
@@ -25,18 +26,14 @@ export function MessageBubble({ message }: MessageBubbleProps) {
   }
 
   return (
-    <article className={`group flex gap-3 py-5 ${isUser ? 'justify-end' : 'justify-start'}`}>
-      {!isUser && (
-        <div className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-ink text-paper dark:bg-mint dark:text-ink">
-          <span className="text-[10px] font-bold">O</span>
-        </div>
-      )}
-      <div className={`max-w-[min(760px,calc(100%-2.5rem))] ${isUser ? 'items-end' : 'items-start'} flex flex-col`}>
-        <div className={isUser ? 'rounded-2xl rounded-br-md bg-ink px-4 py-3 text-sm leading-6 text-paper shadow-sm dark:bg-paper/12' : 'w-full text-[15px] leading-7 text-ink/80 dark:text-paper/80'}>
+    <article className={`group flex animate-fade-up gap-3 py-4 ${isUser ? 'justify-end' : 'justify-start'}`} aria-label={isUser ? 'Your message' : 'Orbit response'}>
+      {!isUser && <AssistantAvatar />}
+      <div className={`flex min-w-0 flex-col ${isUser ? 'max-w-[min(620px,85%)] items-end' : 'max-w-[min(760px,calc(100%-2.75rem))] flex-1 items-start'}`}>
+        <div className={isUser ? 'rounded-[20px] rounded-br-md bg-ink px-4 py-2.5 text-[15px] leading-6 text-paper shadow-sm dark:bg-paper/12 dark:text-paper' : 'w-full pt-1 text-[15px] leading-7 text-ink/85 dark:text-paper/85'}>
           {isUser ? (
-            <p className="whitespace-pre-wrap">{message.content}</p>
+            <p className="whitespace-pre-wrap break-words">{message.content}</p>
           ) : (
-            <div className="markdown-body">
+            <div className="markdown-body break-words">
               <ReactMarkdown
                 remarkPlugins={[remarkGfm]}
                 components={{
@@ -44,7 +41,7 @@ export function MessageBubble({ message }: MessageBubbleProps) {
                     const language = /language-(\w+)/.exec(className || '')?.[1]
                     const code = String(children).replace(/\n$/, '')
                     if (!language) {
-                      return <code className="rounded-md bg-ink/8 px-1.5 py-0.5 text-[0.88em] text-ink dark:bg-paper/10 dark:text-paper" {...props}>{children}</code>
+                      return <code className="rounded-md border border-ink/8 bg-ink/5 px-1.5 py-0.5 font-mono text-[0.86em] text-ink dark:border-paper/10 dark:bg-paper/8 dark:text-paper" {...props}>{children}</code>
                     }
                     return (
                       <div className="code-block">
@@ -63,8 +60,8 @@ export function MessageBubble({ message }: MessageBubbleProps) {
           )}
         </div>
         {!isUser && (
-          <button type="button" onClick={() => void copyResponse()} className="mt-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-medium text-ink/35 opacity-0 transition hover:bg-ink/6 hover:text-ink group-hover:opacity-100 focus:opacity-100 dark:text-paper/35 dark:hover:bg-paper/8 dark:hover:text-paper" aria-label="Copy response">
-            {copied ? <Check className="h-3.5 w-3.5 text-mint-dark" /> : <Copy className="h-3.5 w-3.5" />}
+          <button type="button" onClick={() => void copyResponse()} className="-ml-2 mt-1.5 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-ink/50 transition hover:bg-ink/6 hover:text-ink focus:opacity-100 group-hover:opacity-100 dark:text-paper/45 dark:hover:bg-paper/8 dark:hover:text-paper sm:opacity-0" aria-label={copied ? 'Response copied' : 'Copy response'}>
+            {copied ? <Check className="h-3.5 w-3.5 text-mint-dark dark:text-mint" /> : <Copy className="h-3.5 w-3.5" />}
             {copied ? 'Copied' : 'Copy'}
           </button>
         )}
