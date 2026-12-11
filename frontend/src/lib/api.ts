@@ -1,8 +1,12 @@
 import type {
   ChatResponse,
-  Conversation,
+  ClaimAnonymousResponse,
   ConversationDetailResponse,
   ConversationsResponse,
+  CreateConversationRequest,
+  CreateConversationResponse,
+  DeleteConversationResponse,
+  RenameConversationResponse,
 } from '../types/chat'
 import type {
   RegisterInput,
@@ -16,6 +20,7 @@ import type {
   GeneratedImagesResponse,
   ImageUsage,
 } from '../types/images'
+import { getAnonymousSessionId, getOrCreateAnonymousSessionId } from './anonymousSession'
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000').replace(/\/$/, '')
 export const TOKEN_STORAGE_KEY = 'orbit_access_token'
@@ -44,19 +49,34 @@ export class ApiError extends Error {
 
 interface RequestOptions extends RequestInit {
   body?: BodyInit | null
+  /**
+   * Attach the anonymous session (X-Session-ID) when no user is logged in, creating the
+   * session if needed. Logged-in requests are identified by the JWT alone.
+   */
+  anonymousSession?: boolean
 }
 
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const { anonymousSession = false, ...fetchOptions } = options
   const token = getAccessToken()
-  const isMultipart = typeof FormData !== 'undefined' && options.body instanceof FormData
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...options,
-    headers: {
-      ...(options.body && !isMultipart ? { 'Content-Type': 'application/json' } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...options.headers,
-    },
-  })
+  const isMultipart = typeof FormData !== 'undefined' && fetchOptions.body instanceof FormData
+  const sessionHeader: Record<string, string> =
+    anonymousSession && !token ? { 'X-Session-ID': getOrCreateAnonymousSessionId() } : {}
+
+  let response: Response
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...fetchOptions,
+      headers: {
+        ...(fetchOptions.body && !isMultipart ? { 'Content-Type': 'application/json' } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...sessionHeader,
+        ...fetchOptions.headers,
+      },
+    })
+  } catch {
+    throw new ApiError('Unable to reach the server. Check your connection and try again.', 0)
+  }
 
   if (!response.ok) {
     let message = `Request failed with status ${response.status}`
@@ -72,7 +92,8 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
       // Keep the status-based fallback when the server does not return JSON.
     }
 
-    if (response.status === 401) {
+    // Only an expired or invalid JWT means the login is over; anonymous 401s must not log anyone out.
+    if (response.status === 401 && token) {
       clearAccessToken()
       window.dispatchEvent(new Event('orbit-auth-expired'))
     }
@@ -83,40 +104,64 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   return response.json() as Promise<T>
 }
 
-export const chatApi = {
-  listConversations: () => request<ConversationsResponse>('/api/v1/conversations/'),
+const CONVERSATIONS_PATH = '/api/v1/conversations'
 
-  createConversation: (title = 'New Chat') =>
-    request<{ conversation: Conversation }>('/api/v1/conversations/', {
+export const chatApi = {
+  listConversations: () =>
+    request<ConversationsResponse>(`${CONVERSATIONS_PATH}/`, { anonymousSession: true }),
+
+  createConversation: (title = 'New Chat') => {
+    // The backend reads an anonymous user's session from the request body when creating.
+    const body: CreateConversationRequest = getAccessToken() ? { title } : { title, session_id: getOrCreateAnonymousSessionId() }
+    return request<CreateConversationResponse>(`${CONVERSATIONS_PATH}/`, {
       method: 'POST',
-      body: JSON.stringify({ title }),
-    }),
+      body: JSON.stringify(body),
+      anonymousSession: true,
+    })
+  },
 
   getConversation: (conversationId: string) =>
-    request<ConversationDetailResponse>(`/api/v1/conversations/${conversationId}`),
+    request<ConversationDetailResponse>(`${CONVERSATIONS_PATH}/${conversationId}`, { anonymousSession: true }),
 
   renameConversation: (conversationId: string, title: string) =>
-    request<{ conversation_id: string; title: string }>(`/api/v1/conversations/${conversationId}`, {
+    request<RenameConversationResponse>(`${CONVERSATIONS_PATH}/${conversationId}`, {
       method: 'PATCH',
       body: JSON.stringify({ title }),
+      anonymousSession: true,
     }),
 
   deleteConversation: (conversationId: string) =>
-    request<{ message: string }>(`/api/v1/conversations/${conversationId}`, {
+    request<DeleteConversationResponse>(`${CONVERSATIONS_PATH}/${conversationId}`, {
       method: 'DELETE',
+      anonymousSession: true,
     }),
 
   sendMessage: (conversationId: string, message: string) =>
-    request<ChatResponse>(`/api/v1/conversations/${conversationId}/chat`, {
+    request<ChatResponse>(`${CONVERSATIONS_PATH}/${conversationId}/chat`, {
       method: 'POST',
       body: JSON.stringify({ message }),
+      anonymousSession: true,
     }),
 
   addMessage: (conversationId: string, role: 'user' | 'assistant', content: string) =>
-    request<{ message: string }>(`/api/v1/conversations/${conversationId}/messages`, {
+    request<{ message: string }>(`${CONVERSATIONS_PATH}/${conversationId}/messages`, {
       method: 'POST',
       body: JSON.stringify({ role, content }),
+      anonymousSession: true,
     }),
+
+  /**
+   * Moves this tab's anonymous conversations into the logged-in account.
+   * Needs both the JWT and the anonymous session ID; returns null when there is no session to claim.
+   */
+  claimAnonymousConversations: () => {
+    const sessionId = getAnonymousSessionId()
+    if (!sessionId || !getAccessToken()) return Promise.resolve(null)
+    return request<ClaimAnonymousResponse>(`${CONVERSATIONS_PATH}/claim-anonymous`, {
+      method: 'POST',
+      headers: { 'X-Session-ID': sessionId },
+    })
+  },
 }
 
 export const authApi = {

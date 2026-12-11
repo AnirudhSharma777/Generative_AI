@@ -4,19 +4,25 @@ export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
+      // Black + light green theme. The app is dark-only, so `dark:` variants are always active;
+      // the light-named tokens are kept so existing class names keep resolving.
       colors: {
-        ink: '#1c2220',
-        paper: '#f6f4ef',
-        panel: '#eeece5',
-        card: '#fcfbf8',
-        night: '#101413',
-        'night-panel': '#171d1b',
-        'night-card': '#1c2321',
-        coral: '#ef765f',
-        // Darker coral for small text on light surfaces (WCAG AA on paper).
-        'coral-dark': '#c2462f',
-        mint: '#a4d8c1',
-        'mint-dark': '#2e8a66',
+        ink: '#090B09', // dark foreground on light-green surfaces
+        paper: '#F5F5F5', // main text
+        muted: '#A1A1AA', // secondary text
+        panel: '#101410',
+        card: '#151B15',
+        night: '#090B09', // main + chat background
+        'night-panel': '#101410', // sidebar background
+        'night-card': '#151B15', // card background
+        line: '#283328', // borders
+        'line-strong': '#3A4A3A', // hovered borders
+        // Accent tokens (historically coral/mint) now both map to the greens.
+        coral: '#A3E635',
+        'coral-dark': '#84CC16',
+        mint: '#A3E635', // primary light green
+        'mint-dark': '#84CC16', // secondary green
+        danger: '#F87171', // errors and destructive actions
       },
       // Tailwind 3 only ships opacity steps in multiples of 5; the design uses finer steps.
       opacity: {
@@ -33,14 +39,15 @@ export default {
       },
       fontFamily: {
         sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],
-        display: ['Georgia', 'Cambria', '"Times New Roman"', 'serif'],
+        display: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],
       },
       boxShadow: {
-        soft: '0 1px 2px rgba(27, 37, 34, 0.04), 0 1px 3px rgba(27, 37, 34, 0.04)',
-        'soft-hover': '0 2px 4px rgba(27, 37, 34, 0.04), 0 12px 28px -8px rgba(27, 37, 34, 0.14)',
-        float: '0 18px 50px rgba(27, 37, 34, 0.12)',
-        'float-dark': '0 18px 50px rgba(0, 0, 0, 0.28)',
-        composer: '0 1px 2px rgba(27, 37, 34, 0.04), 0 10px 32px -10px rgba(27, 37, 34, 0.16)',
+        soft: '0 1px 2px rgba(0, 0, 0, 0.3)',
+        'soft-hover': '0 10px 30px -12px rgba(0, 0, 0, 0.7)',
+        float: '0 18px 50px rgba(0, 0, 0, 0.55)',
+        'float-dark': '0 18px 50px rgba(0, 0, 0, 0.55)',
+        composer: '0 10px 32px -12px rgba(0, 0, 0, 0.8)',
+        glow: '0 0 0 1px rgba(163, 230, 53, 0.25), 0 8px 24px -10px rgba(163, 230, 53, 0.35)',
       },
       keyframes: {
         'fade-in': { from: { opacity: '0' }, to: { opacity: '1' } },

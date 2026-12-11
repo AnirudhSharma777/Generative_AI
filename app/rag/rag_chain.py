@@ -19,7 +19,7 @@ rag_prompt = ChatPromptTemplate.from_messages([
     (
         "system",
         """
-        You are a helpful restaurant assistant.
+        You are a helpful assistant that answers questions about the user's documents.
 
         Answer the user's question using only the
         information provided in the context.
@@ -67,7 +67,7 @@ async def geminiUsingLangChain(context:str, question:str):
 
 
 async def ask_rag(question: str, top_k: int = 3, max_distance: float = 0.30, user_id: str | None = None):
-    similar_chunks = await search_similar_chunks(question, top_k, max_distance, user_id=user_id)
+    similar_chunks = await search_similar_chunks(question, user_id=user_id, top_k=top_k, max_distance=max_distance)
 
     if not similar_chunks:
         return "The information is not available in the provided documents."

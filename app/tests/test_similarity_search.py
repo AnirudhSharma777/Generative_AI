@@ -1,4 +1,5 @@
 import asyncio
+import sys
 
 from app.rag.vector_store import search_similar_chunks
 
@@ -7,8 +8,9 @@ async def main():
     query = "What is the restaurant's policy on reservations?"
 
     top_k = 3
+    user_id = sys.argv[1]  # the documents' owner: python -m app.tests.test_similarity_search <user_id>
 
-    similar_chunks = await search_similar_chunks(query, top_k)
+    similar_chunks = await search_similar_chunks(query, user_id=user_id, top_k=top_k)
 
     print(f"Top {top_k} similar chunks for the query '{query}':\n")
 

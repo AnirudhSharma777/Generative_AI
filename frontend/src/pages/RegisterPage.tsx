@@ -48,7 +48,7 @@ export function RegisterPage() {
         <button type="submit" disabled={isSubmitting} className="btn btn-primary btn-lg w-full">
           {isSubmitting ? <LoadingSpinner label="Creating account" /> : <>Create account <ArrowRight className="h-4 w-4" /></>}
         </button>
-        <p className="pt-1 text-center text-[13px] text-ink/60 dark:text-paper/55">Already have an account? <Link to="/login" className="font-semibold text-coral-dark underline-offset-4 hover:underline dark:text-coral">Log in</Link></p>
+        <p className="pt-1 text-center text-[13px] text-ink/60 dark:text-muted">Already have an account? <Link to="/login" className="font-semibold text-coral-dark underline-offset-4 hover:underline dark:text-coral">Log in</Link></p>
       </form>
     </AuthLayout>
   )

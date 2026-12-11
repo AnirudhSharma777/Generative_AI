@@ -19,7 +19,7 @@ export function RagWelcome({ onSuggestion }: { onSuggestion: (question: string) 
       <div className="w-full max-w-2xl animate-fade-up">
         <p className="eyebrow">Document assistant</p>
         <h2 className="mt-3 max-w-lg font-display text-[2.25rem] font-semibold leading-[1.06] tracking-[-0.03em] text-ink dark:text-paper sm:text-5xl">Ask your knowledge base anything.</h2>
-        <p className="mt-4 max-w-xl text-[15px] leading-7 text-ink/60 dark:text-paper/55">
+        <p className="mt-4 max-w-xl text-[15px] leading-7 text-ink/60 dark:text-muted">
           Upload a source <span className="hidden lg:inline">on the left</span><span className="lg:hidden">above</span>, then ask questions here. Orbit will look for the answer in your indexed documents.
         </p>
 
@@ -28,11 +28,11 @@ export function RagWelcome({ onSuggestion }: { onSuggestion: (question: string) 
             <li key={title} className="card flex items-start gap-3 p-3.5">
               <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-ink/5 text-ink/70 dark:bg-paper/8 dark:text-paper/70">
                 <Icon className="h-4 w-4" />
-                <span className="absolute -right-1.5 -top-1.5 grid h-4 w-4 place-items-center rounded-full bg-coral text-[10px] font-bold text-paper">{index + 1}</span>
+                <span className="absolute -right-1.5 -top-1.5 grid h-4 w-4 place-items-center rounded-full bg-mint text-[10px] font-bold text-ink">{index + 1}</span>
               </span>
               <span>
                 <span className="block text-[13px] font-semibold text-ink dark:text-paper">{title}</span>
-                <span className="mt-0.5 block text-xs leading-5 text-ink/55 dark:text-paper/50">{description}</span>
+                <span className="mt-0.5 block text-xs leading-5 text-ink/55 dark:text-muted">{description}</span>
               </span>
             </li>
           ))}

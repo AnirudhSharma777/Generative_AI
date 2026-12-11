@@ -1,58 +1,105 @@
 import { Check, MoreHorizontal, Pencil, Trash2, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
+import { createPortal } from 'react-dom'
 
 interface ConversationMenuProps {
   onRename: () => void
   onDelete: () => void
-  openUpwards?: boolean
 }
 
-export function ConversationMenu({ onRename, onDelete, openUpwards = false }: ConversationMenuProps) {
+const GAP = 6
+const VIEWPORT_MARGIN = 8
+
+/**
+ * Options menu for a conversation. The popover is portalled to <body> with fixed positioning so the
+ * sidebar's scrolling list can't clip it, and it opens up or down depending on the space available.
+ */
+export function ConversationMenu({ onRename, onDelete }: ConversationMenuProps) {
   const [isOpen, setIsOpen] = useState(false)
-  const menuRef = useRef<HTMLDivElement>(null)
+  const [placement, setPlacement] = useState<{ style: CSSProperties; upwards: boolean } | null>(null)
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const popoverRef = useRef<HTMLDivElement>(null)
+
+  const close = () => {
+    setIsOpen(false)
+    setPlacement(null)
+  }
+
+  // Measure the rendered popover, then place it below the button, or above when there isn't room.
+  useLayoutEffect(() => {
+    if (!isOpen || !buttonRef.current || !popoverRef.current) return
+    const button = buttonRef.current.getBoundingClientRect()
+    const height = popoverRef.current.offsetHeight
+    const spaceBelow = window.innerHeight - button.bottom - VIEWPORT_MARGIN
+    const spaceAbove = button.top - VIEWPORT_MARGIN
+    const upwards = spaceBelow < height + GAP && spaceAbove > spaceBelow
+    const right = Math.max(window.innerWidth - button.right, VIEWPORT_MARGIN)
+    setPlacement({
+      upwards,
+      style: upwards ? { right, bottom: window.innerHeight - button.top + GAP } : { right, top: button.bottom + GAP },
+    })
+  }, [isOpen])
 
   useEffect(() => {
     if (!isOpen) return
 
     const handlePointerDown = (event: PointerEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setIsOpen(false)
-      }
+      const target = event.target as Node
+      if (!buttonRef.current?.contains(target) && !popoverRef.current?.contains(target)) close()
     }
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setIsOpen(false)
+      if (event.key === 'Escape') {
+        close()
+        buttonRef.current?.focus()
+      }
+    }
+    // A fixed popover would drift away from its row, so close it when anything scrolls or resizes.
+    const handleScroll = (event: Event) => {
+      if (!popoverRef.current?.contains(event.target as Node)) close()
     }
 
     document.addEventListener('pointerdown', handlePointerDown)
     document.addEventListener('keydown', handleKeyDown)
+    window.addEventListener('scroll', handleScroll, true)
+    window.addEventListener('resize', close)
     return () => {
       document.removeEventListener('pointerdown', handlePointerDown)
       document.removeEventListener('keydown', handleKeyDown)
+      window.removeEventListener('scroll', handleScroll, true)
+      window.removeEventListener('resize', close)
     }
   }, [isOpen])
 
   return (
-    <div className="relative" ref={menuRef}>
+    <>
       <button
+        ref={buttonRef}
         type="button"
         aria-label="Conversation options"
         aria-haspopup="menu"
         aria-expanded={isOpen}
         onClick={(event) => {
           event.stopPropagation()
-          setIsOpen((open) => !open)
+          if (isOpen) close()
+          else setIsOpen(true)
         }}
-        className={`grid h-7 w-7 place-items-center rounded-md text-ink/45 transition hover:bg-ink/8 hover:text-ink dark:text-paper/45 dark:hover:bg-paper/10 dark:hover:text-paper ${isOpen ? 'bg-ink/8 text-ink dark:bg-paper/10 dark:text-paper' : ''}`}
+        className={`grid h-7 w-7 place-items-center rounded-md text-ink/45 transition hover:bg-ink/8 hover:text-ink dark:text-muted dark:hover:bg-paper/10 dark:hover:text-paper ${isOpen ? 'bg-ink/8 text-ink dark:bg-paper/10 dark:text-paper' : ''}`}
       >
         <MoreHorizontal className="h-4 w-4" />
       </button>
-      {isOpen && (
-        <div role="menu" className={`popover absolute right-0 z-30 w-40 ${openUpwards ? 'bottom-9 origin-bottom-right' : 'top-9 origin-top-right'}`}>
+      {isOpen && createPortal(
+        <div
+          ref={popoverRef}
+          role="menu"
+          style={placement?.style ?? { top: 0, left: 0 }}
+          className={`popover fixed z-50 w-40 ${placement ? '' : 'invisible'} ${placement?.upwards ? 'origin-bottom-right' : 'origin-top-right'}`}
+        >
           <button
             type="button"
             role="menuitem"
             onClick={() => {
-              setIsOpen(false)
+              close()
               onRename()
             }}
             className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium text-ink/75 transition hover:bg-ink/6 hover:text-ink dark:text-paper/75 dark:hover:bg-paper/8 dark:hover:text-paper"
@@ -65,17 +112,18 @@ export function ConversationMenu({ onRename, onDelete, openUpwards = false }: Co
             type="button"
             role="menuitem"
             onClick={() => {
-              setIsOpen(false)
+              close()
               onDelete()
             }}
-            className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium text-coral-dark transition hover:bg-coral/10 dark:text-coral"
+            className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium text-danger transition hover:bg-danger/10 dark:text-danger"
           >
             <Trash2 className="h-3.5 w-3.5" />
             Delete
           </button>
-        </div>
+        </div>,
+        document.body,
       )}
-    </div>
+    </>
   )
 }
 
@@ -104,7 +152,7 @@ export function RenameField({ value, onChange, onSubmit, onCancel }: RenameField
       <button type="button" aria-label="Save title" title="Save (Enter)" onClick={onSubmit} disabled={!value.trim()} className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-mint-dark transition hover:bg-mint/25 disabled:opacity-40 dark:text-mint dark:hover:bg-mint/10">
         <Check className="h-4 w-4" />
       </button>
-      <button type="button" aria-label="Cancel rename" title="Cancel (Esc)" onClick={onCancel} className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-ink/45 transition hover:bg-ink/6 hover:text-ink dark:text-paper/45 dark:hover:bg-paper/8 dark:hover:text-paper">
+      <button type="button" aria-label="Cancel rename" title="Cancel (Esc)" onClick={onCancel} className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-ink/45 transition hover:bg-ink/6 hover:text-ink dark:text-muted dark:hover:bg-paper/8 dark:hover:text-paper">
         <X className="h-4 w-4" />
       </button>
     </div>

@@ -1,11 +1,10 @@
-import { useEffect, useState } from 'react'
-import { Outlet, useNavigate } from 'react-router-dom'
+import { useCallback, useState } from 'react'
+import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Sidebar } from '../components/Sidebar'
+import { Toast } from '../components/common/Toast'
 import { useAuth } from '../context/AuthContext'
 import { useChat } from '../hooks/useChat'
 import type { Conversation } from '../types/chat'
-
-type Theme = 'light' | 'dark'
 
 export interface WorkspaceContext {
   activeConversation: Conversation | null
@@ -18,25 +17,20 @@ export interface WorkspaceContext {
   setSidebarOpen: (open: boolean) => void
 }
 
-function getInitialTheme(): Theme {
-  const storedTheme = localStorage.getItem('orbit-theme')
-  if (storedTheme === 'dark' || storedTheme === 'light') return storedTheme
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
-}
-
 export function WorkspaceLayout() {
   const navigate = useNavigate()
-  const { user, logout } = useAuth()
-  const [theme, setTheme] = useState<Theme>(getInitialTheme)
+  const location = useLocation()
+  const { user, isAuthenticated, logout } = useAuth()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [search, setSearch] = useState('')
   const chat = useChat()
 
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark')
-    localStorage.setItem('orbit-theme', theme)
-  }, [theme])
+  // Pages that redirect here (e.g. after login) can pass a one-off notice to show.
+  const notice = (location.state as { notice?: string } | null)?.notice ?? null
+  const closeNotice = useCallback(() => {
+    navigate(location.pathname, { replace: true, state: null })
+  }, [location.pathname, navigate])
 
   const handleNewChat = async () => {
     try {
@@ -57,7 +51,7 @@ export function WorkspaceLayout() {
         collapsed={sidebarCollapsed}
         isOpen={sidebarOpen}
         isLoading={chat.isLoadingConversations}
-        theme={theme}
+        isAuthenticated={isAuthenticated}
         userName={user?.name}
         userEmail={user?.email}
         onSearchChange={setSearch}
@@ -66,10 +60,10 @@ export function WorkspaceLayout() {
         onRename={chat.renameConversation}
         onDelete={chat.deleteConversation}
         onToggleCollapsed={() => setSidebarCollapsed((collapsed) => !collapsed)}
-        onToggleTheme={() => setTheme((current) => current === 'light' ? 'dark' : 'light')}
-        onLogout={() => { logout(); navigate('/register') }}
+        onLogout={() => { logout(); navigate('/') }}
         onCloseMobile={() => setSidebarOpen(false)}
       />
+      {notice && <Toast message={notice} onClose={closeNotice} />}
       {sidebarOpen && <button type="button" aria-label="Close sidebar overlay" onClick={() => setSidebarOpen(false)} className="fixed inset-0 z-30 animate-fade-in bg-ink/40 backdrop-blur-[2px] lg:hidden" />}
       <main className="flex min-h-0 min-w-0 flex-1">
         <Outlet context={{

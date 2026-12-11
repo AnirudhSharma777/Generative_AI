@@ -1,5 +1,6 @@
 import { CircleAlert, MessageSquareText, Sparkles, X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
+import { useAuth } from '../context/AuthContext'
 import { ChatInput } from './ChatInput'
 import { MessageBubble } from './MessageBubble'
 import { WelcomePanel } from './WelcomePanel'
@@ -21,7 +22,6 @@ interface ChatWindowProps {
 export function AssistantAvatar() {
   return (
     <div className="assistant-avatar" aria-hidden="true">
-      <span className="absolute -right-1.5 -top-1.5 h-4 w-4 rounded-full bg-coral/90 blur-[1px]" />
       <Sparkles className="relative h-3.5 w-3.5" strokeWidth={2.3} />
     </div>
   )
@@ -38,6 +38,7 @@ export function ChatWindow({
   onOpenSidebar,
 }: ChatWindowProps) {
   const bottomRef = useRef<HTMLDivElement>(null)
+  const { isAuthenticated } = useAuth()
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -48,9 +49,9 @@ export function ChatWindow({
       <WorkspaceHeader
         icon={<MessageSquareText className="h-4 w-4" />}
         title={conversation?.title ?? 'New conversation'}
-        subtitle="Orbit assistant"
+        subtitle={isAuthenticated ? 'Saved to your account' : 'Guest chat · not saved after this tab'}
         onOpenSidebar={onOpenSidebar}
-        actions={<span className="status-pill"><Sparkles className="h-3.5 w-3.5 text-coral" /> Gemini powered</span>}
+        actions={<span className="status-pill"><Sparkles className="h-3.5 w-3.5 text-mint" /> Gemini powered</span>}
       />
 
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -83,7 +84,7 @@ export function ChatWindow({
           <div role="alert" className="alert alert-error">
             <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />
             <p className="flex-1">{error}</p>
-            <button type="button" onClick={onClearError} aria-label="Dismiss error" className="-mr-1 grid h-6 w-6 shrink-0 place-items-center rounded-md opacity-70 transition hover:bg-coral/10 hover:opacity-100">
+            <button type="button" onClick={onClearError} aria-label="Dismiss error" className="-mr-1 grid h-6 w-6 shrink-0 place-items-center rounded-md opacity-70 transition hover:bg-danger/10 hover:opacity-100">
               <X className="h-3.5 w-3.5" />
             </button>
           </div>

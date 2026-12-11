@@ -9,6 +9,8 @@ interface ConversationListProps {
   search: string
   isLoading: boolean
   collapsed: boolean
+  /** Extra line under the empty state, e.g. explaining that guest chats are temporary. */
+  emptyHint?: string
   onSelect: (conversationId: string) => void
   onRename: (conversationId: string, title: string) => Promise<void>
   onDelete: (conversationId: string) => Promise<void>
@@ -32,6 +34,7 @@ export function ConversationList({
   search,
   isLoading,
   collapsed,
+  emptyHint,
   onSelect,
   onRename,
   onDelete,
@@ -81,13 +84,14 @@ export function ConversationList({
   if (groupedConversations.length === 0) {
     return (
       <div className="flex animate-fade-in flex-col items-center px-4 pt-10 text-center">
-        <div className="grid h-11 w-11 place-items-center rounded-2xl border border-ink/8 bg-card text-ink/40 shadow-soft dark:border-paper/10 dark:bg-night-card dark:text-paper/40">
+        <div className="grid h-11 w-11 place-items-center rounded-2xl border border-ink/8 bg-card text-ink/40 shadow-soft dark:border-line dark:bg-night-card dark:text-paper/40">
           {search ? <Clock3 className="h-[18px] w-[18px]" /> : <MessageSquareText className="h-[18px] w-[18px]" />}
         </div>
         <p className="mt-3 text-[13px] font-semibold text-ink/70 dark:text-paper/70">{search ? 'No matches found' : 'No conversations yet'}</p>
-        <p className="mt-1 max-w-[200px] text-xs leading-5 text-ink/50 dark:text-paper/45">
+        <p className="mt-1 max-w-[200px] text-xs leading-5 text-ink/50 dark:text-muted">
           {search ? `Nothing matches “${search.trim()}”. Try another word.` : 'Start a new chat and it will appear here.'}
         </p>
+        {!search && emptyHint && <p className="mt-3 max-w-[210px] rounded-lg bg-mint/[0.06] px-2.5 py-1.5 text-[11px] leading-4 text-mint/80">{emptyHint}</p>}
       </div>
     )
   }
@@ -101,12 +105,11 @@ export function ConversationList({
             {items.map((conversation) => {
               const isActive = conversation._id === activeConversationId
               const isEditing = conversation._id === editingId
-              const isLastConversation = conversation._id === filteredConversations[filteredConversations.length - 1]?._id
 
               return (
                 <div
                   key={conversation._id}
-                  className={`group relative flex min-h-9 items-center gap-1 rounded-lg pl-1 pr-1 transition duration-150 ${isActive ? 'bg-ink/7 dark:bg-paper/10' : 'hover:bg-ink/4 dark:hover:bg-paper/5'}`}
+                  className={`group relative flex min-h-9 items-center gap-1 rounded-lg pl-1 pr-1 transition duration-150 ${isActive ? 'bg-mint/10 ring-1 ring-inset ring-mint/20' : 'hover:bg-paper/[0.04]'}`}
                 >
                   {isEditing ? (
                     <div className="w-full px-1 py-1">
@@ -126,7 +129,7 @@ export function ConversationList({
                         title={conversation.title}
                         aria-current={isActive ? 'page' : undefined}
                       >
-                        <span className={`block truncate text-[13px] ${isActive ? 'font-semibold text-ink dark:text-paper' : 'font-medium text-ink/70 dark:text-paper/65'}`}>
+                        <span className={`block truncate text-[13px] ${isActive ? 'font-semibold text-paper' : 'font-medium text-paper/70 group-hover:text-paper'}`}>
                           {conversation.title}
                         </span>
                       </button>
@@ -134,7 +137,6 @@ export function ConversationList({
                         <ConversationMenu
                           onRename={() => startRename(conversation)}
                           onDelete={() => void onDelete(conversation._id)}
-                          openUpwards={isLastConversation}
                         />
                       </div>
                     </>

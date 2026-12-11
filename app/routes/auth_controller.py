@@ -1,9 +1,12 @@
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, HTTPException, Request, status, Depends
 import logging
+import jwt
 from pydantic import BaseModel, EmailStr, Field
 from starlette.concurrency import run_in_threadpool
 from datetime import datetime, timezone, timedelta
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
+from app.services.jwt_service import decode_access_token
 from app.models.user import create_user_document
 from app.services.password_service import hash_password, verify_password
 from app.services.email_service import send_verification_email
@@ -11,6 +14,8 @@ from app.services.otp_service import generate_otp, hash_otp, store_otp, verify_o
 from app.services.jwt_service import create_access_token
 
 logger = logging.getLogger(__name__)
+
+security = HTTPBearer()
 
 
 class UserRegisterRequest(BaseModel):
@@ -325,3 +330,87 @@ async def loginUser(login_data:loginRequest, request:Request) -> loginResponse:
         token_type="bearer",
         expires_in=86400
     )
+
+async def get_current_user(
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    request: Request = None
+):
+    token = credentials.credentials
+
+    try:
+        payload = decode_access_token(token)
+        user_id = payload.get("sub")
+
+        if not user_id:
+            raise HTTPException(
+                status_code=401,
+                detail="Invalid authentication token"
+            )
+
+    except jwt.InvalidTokenError:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired token"
+        )
+
+    user = await request.app.state.db.user.find_one({
+        "_id": user_id
+    })
+
+    if not user or not user.get("is_active"):
+        raise HTTPException(
+            status_code=401,
+            detail="User account is inactive or does not exist"
+        )
+
+    if not user.get("is_email_verified"):
+        raise HTTPException(
+            status_code=403,
+            detail="Please verify your email first"
+        )
+
+    return user
+
+async def get_optional_current_user(credentials: HTTPAuthorizationCredentials | None = Depends(
+        HTTPBearer(auto_error=False)
+), request: Request = None):
+
+    if credentials is None:
+        return None
+
+    token = credentials.credentials
+
+    try:
+        payload = decode_access_token(token)
+        user_id = payload.get("sub")
+
+        if not isinstance(user_id,str) or not user_id:
+            raise HTTPException(
+                status_code= 401,
+                detail="Invalid authentication token"
+            )
+
+    except jwt.InvalidTokenError:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired token"
+        )
+
+    user = await request.app.state.db.user.find_one({
+        "_id":user_id
+    })
+
+    if not user or not user.get("is_active"):
+        raise HTTPException(
+            status_code=403,
+            detail="User account is inactive or does not exist"
+        )
+
+
+    if not user.get("is_email_verified"):
+        raise HTTPException(
+            status_code=403,
+            detail="Please verify your email first"
+        )
+
+    return user

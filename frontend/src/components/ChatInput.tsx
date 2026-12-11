@@ -38,7 +38,7 @@ export function ChatInput({ disabled = false, onSend }: ChatInputProps) {
 
   return (
     <div className="mx-auto w-full max-w-3xl px-3 pb-3 pt-2 sm:px-6 sm:pb-5">
-      <div className={`relative rounded-[20px] border bg-card shadow-composer transition duration-200 focus-within:border-coral/50 focus-within:ring-4 focus-within:ring-coral/10 dark:bg-night-panel dark:shadow-float-dark ${disabled ? 'border-ink/8 dark:border-paper/10' : 'border-ink/12 dark:border-paper/14'}`}>
+      <div className={`relative rounded-[20px] border bg-card shadow-composer transition duration-200 focus-within:border-coral/50 focus-within:ring-4 focus-within:ring-coral/10 dark:bg-night-card dark:shadow-float-dark ${disabled ? 'border-ink/8 dark:border-line' : 'border-ink/12 dark:border-line'}`}>
         <textarea
           ref={textareaRef}
           value={value}
@@ -56,9 +56,9 @@ export function ChatInput({ disabled = false, onSend }: ChatInputProps) {
           aria-label="Message input"
         />
         <div className="pointer-events-none absolute bottom-3 left-4 flex items-center gap-1.5 text-[11px] text-ink/45 dark:text-paper/40 sm:left-5">
-          <span className="hidden sm:inline"><kbd className="rounded border border-ink/12 bg-paper px-1 py-px font-sans text-[10px] font-semibold dark:border-paper/14 dark:bg-night">Enter</kbd> to send</span>
+          <span className="hidden sm:inline"><kbd className="rounded border border-ink/12 bg-paper px-1 py-px font-sans text-[10px] font-semibold dark:border-line dark:bg-night">Enter</kbd> to send</span>
           <span className="hidden sm:inline" aria-hidden="true">·</span>
-          <span><kbd className="rounded border border-ink/12 bg-paper px-1 py-px font-sans text-[10px] font-semibold dark:border-paper/14 dark:bg-night">Shift + Enter</kbd> new line</span>
+          <span><kbd className="rounded border border-ink/12 bg-paper px-1 py-px font-sans text-[10px] font-semibold dark:border-line dark:bg-night">Shift + Enter</kbd> new line</span>
         </div>
         <button
           type="button"

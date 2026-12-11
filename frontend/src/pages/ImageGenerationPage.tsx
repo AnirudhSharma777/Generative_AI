@@ -44,7 +44,7 @@ export function ImageGenerationPage() {
           <div className="animate-fade-up">
             <p className="eyebrow">Image studio</p>
             <h2 className="page-title mt-2">Make something visual.</h2>
-            <p className="mt-3 max-w-xl text-[15px] leading-7 text-ink/60 dark:text-paper/55">Turn a sentence into a visual idea, then keep every creation in your own corner of Orbit.</p>
+            <p className="mt-3 max-w-xl text-[15px] leading-7 text-ink/60 dark:text-muted">Turn a sentence into a visual idea, then keep every creation in your own corner of Orbit.</p>
           </div>
 
           <div className="mt-8 grid items-start gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
@@ -55,7 +55,7 @@ export function ImageGenerationPage() {
                 <div role="alert" className="alert alert-error">
                   <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />
                   <p className="flex-1">{error}</p>
-                  <button type="button" onClick={clearError} aria-label="Dismiss error" className="-mr-1 grid h-6 w-6 shrink-0 place-items-center rounded-md opacity-70 transition hover:bg-coral/10 hover:opacity-100"><X className="h-3.5 w-3.5" /></button>
+                  <button type="button" onClick={clearError} aria-label="Dismiss error" className="-mr-1 grid h-6 w-6 shrink-0 place-items-center rounded-md opacity-70 transition hover:bg-danger/10 hover:opacity-100"><X className="h-3.5 w-3.5" /></button>
                 </div>
               )}
             </div>
@@ -64,7 +64,7 @@ export function ImageGenerationPage() {
             </div>
           </div>
 
-          <div className="mt-14 border-t border-ink/8 pt-10 dark:border-paper/10">
+          <div className="mt-14 border-t border-ink/8 pt-10 dark:border-line">
             <ImageGallery images={images} isLoading={isLoading} selectedId={currentImage?.image_id} onSelect={setSelectedImage} />
           </div>
         </div>
