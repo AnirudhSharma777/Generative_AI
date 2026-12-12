@@ -33,6 +33,7 @@ langchain==1.5.2
 langchain-community==0.4.2
 langchain-core==1.9.2
 langchain-google-genai==4.5.4
+langchain-tavily==0.2.18
 langchain-text-splitters==1.2.0
 markdown-it-py==4.3.0
 mcp==2.3.0

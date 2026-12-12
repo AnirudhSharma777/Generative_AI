@@ -28,10 +28,10 @@ export function ImageGallery({ images, isLoading, selectedId, onSelect }: ImageG
           ))}
         </div>
       ) : images.length === 0 ? (
-        <div className="mt-6 rounded-2xl border border-dashed border-ink/14 px-5 py-14 text-center dark:border-paper/14">
-          <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl border border-ink/8 bg-card text-ink/45 shadow-soft dark:border-paper/10 dark:bg-night-panel dark:text-paper/45"><Images className="h-5 w-5" /></div>
+        <div className="mt-6 rounded-2xl border border-dashed border-ink/14 px-5 py-14 text-center dark:border-line">
+          <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl border border-ink/8 bg-card text-ink/45 shadow-soft dark:border-line dark:bg-night-card dark:text-muted"><Images className="h-5 w-5" /></div>
           <p className="mt-4 text-sm font-semibold text-ink/75 dark:text-paper/75">No images yet</p>
-          <p className="mt-1 text-[13px] text-ink/55 dark:text-paper/50">Generated images will collect here automatically.</p>
+          <p className="mt-1 text-[13px] text-ink/55 dark:text-muted">Generated images will collect here automatically.</p>
         </div>
       ) : (
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -48,11 +48,11 @@ export function ImageGallery({ images, isLoading, selectedId, onSelect }: ImageG
               >
                 <div className="relative aspect-[4/3] overflow-hidden bg-ink/5 dark:bg-paper/5">
                   <img src={image.image_url} alt={image.prompt} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]" />
-                  {isSelected && <span className="badge absolute left-2.5 top-2.5 bg-coral text-paper shadow-sm">Viewing</span>}
+                  {isSelected && <span className="badge absolute left-2.5 top-2.5 bg-mint text-ink shadow-sm">Viewing</span>}
                 </div>
                 <div className="p-3">
                   <p className="line-clamp-2 text-[13px] leading-5 text-ink dark:text-paper">{image.prompt}</p>
-                  <p className="mt-1 text-xs text-ink/50 dark:text-paper/45">{new Date(image.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</p>
+                  <p className="mt-1 text-xs text-ink/50 dark:text-muted">{new Date(image.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</p>
                 </div>
               </button>
             )

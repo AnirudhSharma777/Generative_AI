@@ -8,7 +8,7 @@ function GeneratingOverlay() {
       <div className="text-center">
         <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-ink text-paper shadow-float dark:bg-mint dark:text-ink"><WandSparkles className="h-5 w-5 animate-pulse" /></div>
         <p className="mt-3 text-sm font-semibold text-ink dark:text-paper">Creating your image…</p>
-        <p className="mt-1 text-xs text-ink/55 dark:text-paper/50">This usually takes a few seconds.</p>
+        <p className="mt-1 text-xs text-ink/55 dark:text-muted">This usually takes a few seconds.</p>
       </div>
     </div>
   )
@@ -19,13 +19,13 @@ export function ImagePreview({ image, isGenerating = false }: { image: Generated
 
   if (!image) {
     return (
-      <div className="relative grid aspect-[4/3] place-items-center overflow-hidden rounded-[22px] border border-dashed border-ink/14 bg-card/60 p-8 text-center dark:border-paper/14 dark:bg-night-panel/50">
+      <div className="relative grid aspect-[4/3] place-items-center overflow-hidden rounded-[22px] border border-dashed border-ink/14 bg-card/60 p-8 text-center dark:border-line dark:bg-night-panel/50">
         {isGenerating ? <div className="skeleton absolute inset-0 rounded-none" /> : null}
         {isGenerating ? <GeneratingOverlay /> : (
           <div>
-            <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl border border-ink/8 bg-card text-ink/45 shadow-soft dark:border-paper/10 dark:bg-night-card dark:text-paper/45"><ImageIcon className="h-5 w-5" /></div>
+            <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl border border-ink/8 bg-card text-ink/45 shadow-soft dark:border-line dark:bg-night-card dark:text-muted"><ImageIcon className="h-5 w-5" /></div>
             <p className="mt-4 text-sm font-semibold text-ink/75 dark:text-paper/75">Your next image will appear here</p>
-            <p className="mt-1 text-[13px] text-ink/55 dark:text-paper/50">Write a prompt and let Orbit build the first frame.</p>
+            <p className="mt-1 text-[13px] text-ink/55 dark:text-muted">Write a prompt and let Orbit build the first frame.</p>
           </div>
         )}
       </div>
@@ -71,7 +71,7 @@ export function ImagePreview({ image, isGenerating = false }: { image: Generated
       <div className="p-4 sm:p-5">
         <p className="section-label">Prompt</p>
         <p className="mt-1.5 line-clamp-3 text-sm leading-6 text-ink dark:text-paper">{image.prompt}</p>
-        <p className="mt-2 text-xs text-ink/50 dark:text-paper/45">{new Date(image.created_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</p>
+        <p className="mt-2 text-xs text-ink/50 dark:text-muted">{new Date(image.created_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</p>
         <div className="mt-4 flex gap-2">
           <button type="button" onClick={() => void download()} className="btn btn-primary btn-md flex-1"><Download className="h-4 w-4" /> Download</button>
           <button type="button" onClick={() => void copyUrl()} className="btn btn-secondary btn-md px-3" aria-label={copied ? 'Image URL copied' : 'Copy image URL'} title="Copy image URL">

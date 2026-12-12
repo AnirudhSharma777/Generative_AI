@@ -33,7 +33,7 @@ export function DocumentUploadPanel({ documents, isUploading, onUpload }: Docume
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 text-sm font-semibold text-ink dark:text-paper"><FileUp className="h-4 w-4 text-coral" /> Add knowledge</h2>
-          <p className="mt-1 text-[13px] leading-5 text-ink/55 dark:text-paper/50">Upload a source for your assistant to search.</p>
+          <p className="mt-1 text-[13px] leading-5 text-ink/55 dark:text-muted">Upload a source for your assistant to search.</p>
         </div>
         <span className="badge badge-neutral">10 MB max</span>
       </div>
@@ -45,15 +45,15 @@ export function DocumentUploadPanel({ documents, isUploading, onUpload }: Docume
         onDragLeave={() => setIsDragging(false)}
         onDrop={(event) => { event.preventDefault(); setIsDragging(false); handleFile(event.dataTransfer.files[0]) }}
         aria-label="Upload a document: PDF, TXT, or MD up to 10 MB"
-        className={`group mt-4 flex min-h-[150px] w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed px-4 py-6 text-center transition duration-200 ${isDragging ? 'scale-[1.01] border-coral bg-coral/8' : 'border-ink/12 bg-card hover:border-coral/45 hover:bg-coral/[0.03] dark:border-paper/12 dark:bg-night-panel dark:hover:border-coral/45 dark:hover:bg-coral/[0.06]'}`}
+        className={`group mt-4 flex min-h-[150px] w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed px-4 py-6 text-center transition duration-200 ${isDragging ? 'scale-[1.01] border-coral bg-coral/8' : 'border-ink/12 bg-card hover:border-coral/45 hover:bg-coral/[0.03] dark:border-line dark:bg-night-card dark:hover:border-coral/45 dark:hover:bg-coral/[0.06]'}`}
       >
         <div className={`grid h-11 w-11 place-items-center rounded-xl transition duration-200 ${isDragging ? 'bg-coral text-paper' : 'bg-mint/30 text-mint-dark group-hover:-translate-y-0.5 dark:bg-mint/12 dark:text-mint'}`}>
           {isUploading ? <LoaderCircle className="h-5 w-5 animate-spin" /> : <UploadCloud className="h-5 w-5" />}
         </div>
         <p className="mt-3 text-[13px] font-semibold text-ink dark:text-paper">{isUploading ? 'Processing and indexing…' : isDragging ? 'Release to upload' : 'Drop a document here'}</p>
-        {!isUploading && <p className="mt-1 text-[13px] text-ink/55 dark:text-paper/50">or <span className="font-semibold text-coral-dark underline-offset-4 group-hover:underline dark:text-coral">browse files</span></p>}
+        {!isUploading && <p className="mt-1 text-[13px] text-ink/55 dark:text-muted">or <span className="font-semibold text-coral-dark underline-offset-4 group-hover:underline dark:text-coral">browse files</span></p>}
         <div className="mt-3 flex gap-1.5" aria-hidden="true">
-          {['PDF', 'TXT', 'MD'].map((format) => <span key={format} className="rounded-md bg-ink/5 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-ink/55 dark:bg-paper/8 dark:text-paper/50">{format}</span>)}
+          {['PDF', 'TXT', 'MD'].map((format) => <span key={format} className="rounded-md bg-ink/5 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-ink/55 dark:bg-paper/8 dark:text-muted">{format}</span>)}
         </div>
       </button>
       <input ref={inputRef} type="file" accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown" className="hidden" onChange={(event) => { handleFile(event.target.files?.[0]); event.currentTarget.value = '' }} />
@@ -64,9 +64,9 @@ export function DocumentUploadPanel({ documents, isUploading, onUpload }: Docume
           <span className="badge badge-neutral px-1.5">{documents.length}</span>
         </div>
         {documents.length === 0 ? (
-          <div className="mt-3 rounded-xl border border-dashed border-ink/10 px-3 py-5 text-center dark:border-paper/10">
+          <div className="mt-3 rounded-xl border border-dashed border-ink/10 px-3 py-5 text-center dark:border-line">
             <FileText className="mx-auto h-5 w-5 text-ink/35 dark:text-paper/35" />
-            <p className="mt-2 text-[13px] text-ink/55 dark:text-paper/50">Uploaded files appear here.</p>
+            <p className="mt-2 text-[13px] text-ink/55 dark:text-muted">Uploaded files appear here.</p>
           </div>
         ) : (
           <ul className="mt-3 space-y-2">
@@ -74,11 +74,11 @@ export function DocumentUploadPanel({ documents, isUploading, onUpload }: Docume
               const badge = statusBadge[document.status]
               const BadgeIcon = badge.icon
               return (
-                <li key={document.id} className="flex animate-fade-up items-center gap-3 rounded-xl border border-ink/8 bg-card px-3 py-2.5 shadow-soft dark:border-paper/10 dark:bg-night-panel">
-                  <div className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${document.status === 'failed' ? 'bg-coral/10 text-coral-dark dark:text-coral' : 'bg-ink/5 text-ink/60 dark:bg-paper/8 dark:text-paper/65'}`}><FileText className="h-4 w-4" /></div>
+                <li key={document.id} className="flex animate-fade-up items-center gap-3 rounded-xl border border-ink/8 bg-card px-3 py-2.5 shadow-soft dark:border-line dark:bg-night-card">
+                  <div className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${document.status === 'failed' ? 'bg-danger/10 text-danger dark:text-danger' : 'bg-ink/5 text-ink/60 dark:bg-paper/8 dark:text-paper/65'}`}><FileText className="h-4 w-4" /></div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[13px] font-semibold text-ink dark:text-paper" title={document.filename}>{document.filename}</p>
-                    <p className="mt-0.5 text-xs text-ink/50 dark:text-paper/45">{formatBytes(document.size)}{document.totalChunks ? ` · ${document.totalChunks} chunks` : ''}</p>
+                    <p className="mt-0.5 text-xs text-ink/50 dark:text-muted">{formatBytes(document.size)}{document.totalChunks ? ` · ${document.totalChunks} chunks` : ''}</p>
                   </div>
                   <span className={`badge ${badge.className}`}>
                     <BadgeIcon className={`h-3 w-3 ${document.status === 'uploading' ? 'animate-spin' : ''}`} />

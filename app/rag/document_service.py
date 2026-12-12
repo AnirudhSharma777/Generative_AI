@@ -27,9 +27,12 @@ async def save_document(
     user_id: str,
     filename: str,
     file_hash: str,
-    total_chunks: int
+    total_chunks: int,
+    connection=None
 ):
-    connection = await get_postgres_connection()
+    owns_connection = connection is None
+    if owns_connection:
+        connection = await get_postgres_connection()
 
     try:
         await connection.execute(
@@ -51,4 +54,5 @@ async def save_document(
         )
 
     finally:
-        await connection.close()
+        if owns_connection:
+            await connection.close()

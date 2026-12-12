@@ -6,6 +6,7 @@ import { LoadingSpinner } from '../components/common/LoadingSpinner'
 import { Toast } from '../components/common/Toast'
 import { useAuth } from '../context/AuthContext'
 import { ApiError, getApiErrorMessage } from '../lib/api'
+import { claimedChatsNotice } from '../lib/anonymousSession'
 
 export function LoginPage() {
   const navigate = useNavigate()
@@ -27,9 +28,10 @@ export function LoginPage() {
 
     setIsSubmitting(true)
     try {
-      await loginUser({ email: email.trim(), password })
+      const { claimedCount } = await loginUser({ email: email.trim(), password })
       const from = (location.state as { from?: string } | null)?.from
-      navigate(from ?? '/', { replace: true })
+      const claimedNotice = claimedChatsNotice(claimedCount)
+      navigate(from ?? '/', { replace: true, state: claimedNotice ? { notice: claimedNotice } : undefined })
     } catch (requestError) {
       // Unverified accounts are sent to OTP verification, where a new code can be requested.
       if (requestError instanceof ApiError && requestError.status === 403 && /verify/i.test(requestError.message)) {
@@ -52,7 +54,7 @@ export function LoginPage() {
         <button type="submit" disabled={isSubmitting} className="btn btn-primary btn-lg w-full">
           {isSubmitting ? <LoadingSpinner label="Logging in" /> : <>Log in <ArrowRight className="h-4 w-4" /></>}
         </button>
-        <p className="pt-1 text-center text-[13px] text-ink/60 dark:text-paper/55">Need an account? <Link to="/register" className="font-semibold text-coral-dark underline-offset-4 hover:underline dark:text-coral">Create one</Link></p>
+        <p className="pt-1 text-center text-[13px] text-ink/60 dark:text-muted">Need an account? <Link to="/register" className="font-semibold text-coral-dark underline-offset-4 hover:underline dark:text-coral">Create one</Link></p>
       </form>
     </AuthLayout>
   )

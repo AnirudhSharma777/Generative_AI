@@ -14,14 +14,3 @@ def create_otp_document(user_id: str, otp_hash:str):
         "verified": False,
         "created_at": now
     }
-
-async def create_otp_indexes(db):
-    await db.otp_verifications.create_index(
-        "user_id",
-        unique=True
-    )
-
-    await db.otp_verifications.create_index(
-        "expires_at",
-        expireAfterSeconds=0
-    )

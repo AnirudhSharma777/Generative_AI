@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { authApi, clearAccessToken, getAccessToken, setAccessToken } from '../lib/api'
+import { authApi, chatApi, clearAccessToken, getAccessToken, setAccessToken } from '../lib/api'
 import type { AuthUser, loginInput, loginUser as LoginResponse, RegisterInput, VerifyOtpResponse } from '../types/auth'
 
 const USER_STORAGE_KEY = 'orbit_user'
@@ -12,13 +12,28 @@ interface AuthContextValue {
   isAuthenticated: boolean
   pendingEmail: string | null
   register: (input: RegisterInput) => Promise<void>
-  verifyOtp: (email: string, otp: string) => Promise<VerifyOtpResponse>
+  verifyOtp: (email: string, otp: string) => Promise<VerifyOtpResponse & ClaimResult>
   resendOtp: (email: string) => Promise<string>
-  loginUser: (input: loginInput) => Promise<LoginResponse>
+  loginUser: (input: loginInput) => Promise<LoginResponse & ClaimResult>
   logout: () => void
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined)
+
+/** How many guest conversations from this tab were moved into the account on sign-in. */
+interface ClaimResult {
+  claimedCount: number
+}
+
+async function claimAnonymousConversations(): Promise<number> {
+  try {
+    const response = await chatApi.claimAnonymousConversations()
+    return response?.claimed_count ?? 0
+  } catch {
+    // Signing in must still succeed if migration fails; the guest chats simply stay temporary.
+    return 0
+  }
+}
 
 function readStoredUser(): AuthUser | null {
   try {
@@ -81,6 +96,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const response = await authApi.verifyOtp(email, otp)
     setAccessToken(response.access_token)
     localStorage.setItem(TOKEN_EXPIRY_KEY, String(Date.now() + response.expires_in * 1000))
+    // Claim before updating React state, so the chat list refetches after the move has finished.
+    const claimedCount = await claimAnonymousConversations()
     localStorage.removeItem(PENDING_EMAIL_KEY)
     setPendingEmail(null)
     setToken(response.access_token)
@@ -89,7 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(nextUser))
       return nextUser
     })
-    return response
+    return { ...response, claimedCount }
   }, [])
 
   const resendOtp = useCallback(async (email: string) => {
@@ -102,6 +119,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const response = await authApi.login({ ...input, email })
     setAccessToken(response.access_token)
     localStorage.setItem(TOKEN_EXPIRY_KEY, String(Date.now() + response.expires_in * 1000))
+    // Claim before updating React state, so the chat list refetches after the move has finished.
+    const claimedCount = await claimAnonymousConversations()
     localStorage.removeItem(PENDING_EMAIL_KEY)
     setPendingEmail(null)
     setToken(response.access_token)
@@ -111,7 +130,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(nextUser))
       return nextUser
     })
-    return response
+    return { ...response, claimedCount }
   }, [])
 
   const value = useMemo<AuthContextValue>(() => ({

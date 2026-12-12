@@ -1,17 +1,16 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi.security import HTTPBearer
 from pydantic import BaseModel, Field
 from datetime import datetime, timezone
-import jwt
 
-from app.services.jwt_service import decode_access_token
 from app.services.image_service import generate_and_upload_image
 from app.services.image_usage_service import (
     reserve_image_slot,
     release_image_slot
 )
 from app.models.generated_image import create_image_document
+from app.routes.auth_controller import get_current_user
 
 
 
@@ -57,47 +56,6 @@ router = APIRouter(
 DAILY_IMAGE_LIMIT = 5
 
 security = HTTPBearer()
-
-
-async def get_current_user(
-    credentials: HTTPAuthorizationCredentials = Depends(security),
-    request: Request = None
-):
-    token = credentials.credentials
-
-    try:
-        payload = decode_access_token(token)
-        user_id = payload.get("sub")
-
-        if not user_id:
-            raise HTTPException(
-                status_code=401,
-                detail="Invalid authentication token"
-            )
-
-    except jwt.InvalidTokenError:
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid or expired token"
-        )
-
-    user = await request.app.state.db.user.find_one({
-        "_id": user_id
-    })
-
-    if not user or not user.get("is_active"):
-        raise HTTPException(
-            status_code=401,
-            detail="User account is inactive or does not exist"
-        )
-
-    if not user.get("is_email_verified"):
-        raise HTTPException(
-            status_code=403,
-            detail="Please verify your email first"
-        )
-
-    return user
 
 
 @router.get(

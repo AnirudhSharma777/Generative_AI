@@ -30,7 +30,7 @@ export function DocumentAssistantPage() {
       />
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <aside aria-label="Knowledge sources" className="max-h-[42vh] shrink-0 overflow-y-auto border-b border-ink/8 bg-panel/40 p-4 dark:border-paper/10 dark:bg-night-panel/40 sm:p-5 lg:h-full lg:max-h-none lg:w-[340px] lg:border-b-0 lg:border-r">
+        <aside aria-label="Knowledge sources" className="max-h-[42vh] shrink-0 overflow-y-auto border-b border-ink/8 bg-panel/40 p-4 dark:border-line dark:bg-night-panel/40 sm:p-5 lg:h-full lg:max-h-none lg:w-[340px] lg:border-b-0 lg:border-r">
           <DocumentUploadPanel documents={rag.documents} isUploading={rag.isUploading} onUpload={rag.uploadDocument} />
         </aside>
         <section className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label="Conversation with your documents">

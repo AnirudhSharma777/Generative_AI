@@ -1,8 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
+import { getAnonymousSessionId } from '../lib/anonymousSession'
 import { chatApi, getAccessToken, getApiErrorMessage, imageApi } from '../lib/api'
 import { savePendingPrompt } from '../lib/pendingPrompt'
 import type { ChatMessage, Conversation } from '../types/chat'
+
+const DEFAULT_TITLE = 'New Chat'
+
+/** A short, readable title from the first message, e.g. for the sidebar. */
+function titleFromMessage(content: string) {
+  const singleLine = content.replace(/\s+/g, ' ').trim()
+  return singleLine.length > 48 ? `${singleLine.slice(0, 45).trimEnd()}…` : singleLine
+}
 
 function makeLocalMessage(conversationId: string, role: ChatMessage['role'], content: string): ChatMessage {
   return {
@@ -25,6 +35,7 @@ function makeGeneratedImageMessage(imageUrl: string, prompt: string) {
 export function useChat() {
   const navigate = useNavigate()
   const location = useLocation()
+  const { token } = useAuth()
   const [conversations, setConversations] = useState<Conversation[]>([])
   const [activeConversation, setActiveConversation] = useState<Conversation | null>(null)
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -33,24 +44,47 @@ export function useChat() {
   const [isSending, setIsSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const conversationRequestRef = useRef(0)
+  const listRequestRef = useRef(0)
+  // A ref updates synchronously, so two quick clicks cannot both get past the guard.
+  const sendingRef = useRef(false)
 
   const refreshConversations = useCallback(async () => {
+    const requestId = ++listRequestRef.current
+    // A guest without a session has no conversations yet; skip the request until they start one.
+    if (!getAccessToken() && !getAnonymousSessionId()) {
+      setConversations([])
+      setIsLoadingConversations(false)
+      return
+    }
+
     try {
       const response = await chatApi.listConversations()
-      setConversations(response.conversations)
+      if (requestId === listRequestRef.current) setConversations(response.conversations)
     } catch (requestError) {
-      setError(getApiErrorMessage(requestError))
+      if (requestId === listRequestRef.current) setError(getApiErrorMessage(requestError))
     } finally {
-      setIsLoadingConversations(false)
+      if (requestId === listRequestRef.current) setIsLoadingConversations(false)
     }
   }, [])
 
+  // Logging in or out swaps whose conversations are visible: clear the old view and reload.
   useEffect(() => {
+    conversationRequestRef.current += 1
+    setActiveConversation(null)
+    setMessages([])
+    setIsLoadingMessages(false)
+    setError(null)
+    setIsLoadingConversations(true)
     void refreshConversations()
-  }, [refreshConversations])
+  }, [refreshConversations, token])
 
   const createConversation = useCallback(async () => {
     setError(null)
+
+    // Reuse an open conversation that has no messages yet instead of creating empty duplicates.
+    if (activeConversation && messages.length === 0 && !isLoadingMessages) {
+      return activeConversation
+    }
 
     try {
       const response = await chatApi.createConversation()
@@ -64,7 +98,7 @@ export function useChat() {
       setError(message)
       throw requestError
     }
-  }, [])
+  }, [activeConversation, isLoadingMessages, messages.length])
 
   const selectConversation = useCallback(async (conversationId: string) => {
     const requestId = ++conversationRequestRef.current
@@ -127,7 +161,7 @@ export function useChat() {
   const sendMessage = useCallback(
     async (value: string) => {
       const content = value.trim()
-      if (!content || isSending) return
+      if (!content || sendingRef.current) return
 
       // Check before creating a conversation or showing the message, so nothing is left half-sent.
       if (isImagePrompt(content) && !getAccessToken()) {
@@ -139,7 +173,9 @@ export function useChat() {
       }
 
       setError(null)
+      sendingRef.current = true
       setIsSending(true)
+      const isFirstMessage = messages.length === 0
 
       try {
         let conversation = activeConversation
@@ -163,14 +199,27 @@ export function useChat() {
 
         const assistantMessage = makeLocalMessage(conversation._id, 'assistant', assistantContent)
         setMessages((current) => [...current, assistantMessage])
+
+        // Name a fresh conversation after its first message so the history stays readable.
+        if (isFirstMessage && conversation.title === DEFAULT_TITLE) {
+          const title = titleFromMessage(content)
+          try {
+            await chatApi.renameConversation(conversation._id, title)
+            const conversationId = conversation._id
+            setActiveConversation((current) => (current?._id === conversationId ? { ...current, title } : current))
+          } catch {
+            // The chat itself succeeded; keeping the default title is fine.
+          }
+        }
         await refreshConversations()
       } catch (requestError) {
         setError(getApiErrorMessage(requestError))
       } finally {
+        sendingRef.current = false
         setIsSending(false)
       }
     },
-    [activeConversation, createConversation, isSending, location.pathname, navigate, refreshConversations],
+    [activeConversation, createConversation, location.pathname, messages.length, navigate, refreshConversations],
   )
 
   return {

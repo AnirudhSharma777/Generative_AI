@@ -1,5 +1,8 @@
+import asyncio
 import uuid
 import tempfile
+
+import asyncpg
 
 from pathlib import Path
 import logging
@@ -13,6 +16,7 @@ from app.rag.vector_store import store_chunks, search_similar_chunks
 from app.rag.rag_chain import ask_rag
 from app.rag.document_utils import calculate_sha256_hash
 from app.rag.document_service import check_duplicate_document, save_document
+from app.database.postgres import get_postgres_connection
 
 
 
@@ -67,7 +71,8 @@ async def upload_file(file: UploadFile = File(...), current_user: dict = Depends
             temp_file.write(file_content)
             temp_file_path = temp_file.name
 
-        documents = load_documents_from_directory(str(temp_file_path))
+        # PDF parsing is synchronous; run it in a worker thread so it doesn't block other requests.
+        documents = await asyncio.to_thread(load_documents_from_directory, str(temp_file_path))
 
         if not documents:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No valid documents found in the uploaded file.")
@@ -81,22 +86,30 @@ async def upload_file(file: UploadFile = File(...), current_user: dict = Depends
             document.metadata["source"] = safe_filename
 
         
-        chunks = split_text_into_chunks(documents, chunk_size=300, chunk_overlap=50)
+        chunks = await asyncio.to_thread(split_text_into_chunks, documents, chunk_size=300, chunk_overlap=50)
 
         if not chunks:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Failed to split the document into chunks.")
 
         embeddings = await generate_embeddings(chunks)
 
-        await save_document(
-                document_id=document_id,
-                user_id=user_id,
-                filename=safe_filename,
-                file_hash=file_hash,
-                total_chunks=len(chunks)
-            )
+        # Save the document and its chunks atomically: if storing chunks fails, the document row is
+        # rolled back too, so a failed upload never blocks re-uploading the same file.
+        connection = await get_postgres_connection()
+        try:
+            async with connection.transaction():
+                await save_document(
+                    document_id=document_id,
+                    user_id=user_id,
+                    filename=safe_filename,
+                    file_hash=file_hash,
+                    total_chunks=len(chunks),
+                    connection=connection
+                )
 
-        stored_count = await store_chunks(chunks, embeddings, document_id=document_id)
+                stored_count = await store_chunks(chunks, embeddings, document_id=document_id, connection=connection)
+        finally:
+            await connection.close()
 
         return{
             "message": "Document processed successfully.",
@@ -107,6 +120,9 @@ async def upload_file(file: UploadFile = File(...), current_user: dict = Depends
 
     except HTTPException:
         raise
+    except asyncpg.UniqueViolationError:
+        # The same file was uploaded concurrently and the other request saved it first.
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="This document has already been uploaded.")
     except Exception as error:
         logger.exception("RAG document upload failed for user_id=%s", current_user.get("_id"))
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Document processing failed. Please try again.") from error
